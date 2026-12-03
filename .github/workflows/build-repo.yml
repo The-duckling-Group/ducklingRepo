@@ -1,0 +1,235 @@
+name: Build & Deploy ducklingRepo
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'packages/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-deploy:
+    name: Build Arch Packages & Deploy to gh-pages
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+
+      - name: Checkout existing gh-pages branch (if present)
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: gh-pages
+          path: _gh_pages
+
+      - name: Build packages and update repo in archlinux:latest container
+        run: |
+          mkdir -p _site/x86_64
+
+          docker run --rm -i \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            archlinux:latest \
+            bash -euo pipefail <<'ARCHEOF'
+              shopt -s nullglob
+
+              # 1. Preserve all existing .pkg.tar.zst packages from gh-pages
+              if [ -d /workspace/_gh_pages/x86_64 ]; then
+                for f in /workspace/_gh_pages/x86_64/*.pkg.tar.zst /workspace/_gh_pages/x86_64/*.pkg.tar.zst.sig; do
+                  cp -vf "$f" /workspace/_site/x86_64/
+                done
+              fi
+
+              # 2. Collect PKGBUILD directories from packages/*/
+              pkg_dirs=()
+              for d in /workspace/packages/*/; do
+                [ -d "$d" ] || continue
+                [ -f "${d}PKGBUILD" ] && pkg_dirs+=("$d")
+              done
+
+              # 3. Install build tools and build packages as non-root builder user
+              if [ ${#pkg_dirs[@]} -gt 0 ]; then
+                pacman -Syu --noconfirm --needed base-devel sudo
+                useradd -m -G wheel builder
+                echo "%wheel ALL=(ALL:ALL) NOPASSWD: ALL" > /etc/sudoers.d/wheel
+
+                for d in "${pkg_dirs[@]}"; do
+                  name="$(basename "$d")"
+                  echo "::group::Building $name"
+                  rm -rf /tmp/build
+                  mkdir -p /tmp/build
+                  cp -r "$d." /tmp/build/
+                  chown -R builder:builder /tmp/build
+                  su - builder -c "cd /tmp/build && makepkg -s --noconfirm --needed"
+                  for pkg in /tmp/build/*.pkg.tar.zst; do
+                    cp -vf "$pkg" /workspace/_site/x86_64/
+                  done
+                  echo "::endgroup::"
+                done
+              fi
+
+              # 4. Determine latest version per package name (using vercmp)
+              cd /workspace/_site/x86_64
+              declare -A latest_ver
+              declare -A latest_file
+
+              mkdir -p /workspace/_site/.pkginfos
+              for pkg in *.pkg.tar.zst; do
+                [ -f "$pkg" ] || continue
+                pkginfo=$(bsdtar -xOf "$pkg" .PKGINFO 2>/dev/null || true)
+                pname=$(printf '%s\n' "$pkginfo" | awk -F' = ' '$1=="pkgname"{print $2; exit}')
+                pver=$(printf '%s\n' "$pkginfo" | awk -F' = ' '$1=="pkgver"{print $2; exit}')
+                [ -z "$pname" ] && continue
+
+                size=$(stat -c%s "$pkg")
+                {
+                  echo "__FILENAME__ = $pkg"
+                  echo "__SIZE__ = $size"
+                  printf '%s\n' "$pkginfo"
+                } > "/workspace/_site/.pkginfos/${pkg}.txt"
+
+                if [ -z "${latest_file[$pname]:-}" ]; then
+                  latest_ver[$pname]="$pver"
+                  latest_file[$pname]="$pkg"
+                else
+                  if [ "$(vercmp "$pver" "${latest_ver[$pname]}")" -gt 0 ]; then
+                    latest_ver[$pname]="$pver"
+                    latest_file[$pname]="$pkg"
+                  fi
+                fi
+              done
+
+              # Record latest filenames for packages.json
+              : > /workspace/_site/.latest_files
+              latest_pkgs=()
+              for pname in "${!latest_file[@]}"; do
+                echo "${latest_file[$pname]}" >> /workspace/_site/.latest_files
+                latest_pkgs+=("${latest_file[$pname]}")
+              done
+
+              # 5. Rebuild Pacman database with only the latest version per package
+              rm -f ducklingRepo.db* ducklingRepo.files*
+              if [ ${#latest_pkgs[@]} -gt 0 ]; then
+                repo-add ducklingRepo.db.tar.gz "${latest_pkgs[@]}"
+              else
+                repo-add ducklingRepo.db.tar.gz
+              fi
+
+              # Replace symlinks with real files for GitHub Pages compatibility
+              rm -f ducklingRepo.db ducklingRepo.files
+              cp ducklingRepo.db.tar.gz ducklingRepo.db
+              cp ducklingRepo.files.tar.gz ducklingRepo.files
+          ARCHEOF
+
+      - name: Generate x86_64/packages.json
+        run: |
+          python3 - <<'EOF'
+          import glob, json, os, shutil
+
+          latest_files = set()
+          if os.path.exists("_site/.latest_files"):
+              with open("_site/.latest_files", "r", encoding="utf-8") as f:
+                  latest_files = {line.strip() for line in f if line.strip()}
+
+          packages = []
+          for p in sorted(glob.glob("_site/.pkginfos/*.txt")):
+              info = {}
+              with open(p, "r", encoding="utf-8", errors="replace") as f:
+                  for line in f:
+                      line = line.strip()
+                      if " = " in line and not line.startswith("#"):
+                          k, v = line.split(" = ", 1)
+                          info.setdefault(k, v)
+              filename = info.get("__FILENAME__", "")
+              packages.append({
+                  "name": info.get("pkgname", filename),
+                  "version": info.get("pkgver", ""),
+                  "filename": filename,
+                  "arch": info.get("arch", "x86_64"),
+                  "description": info.get("pkgdesc", ""),
+                  "sizeBytes": int(info.get("__SIZE__", "0")),
+                  "latest": filename in latest_files,
+              })
+
+          with open("_site/x86_64/packages.json", "w", encoding="utf-8") as f:
+              json.dump(packages, f, indent=2)
+
+          shutil.rmtree("_site/.pkginfos", ignore_errors=True)
+          if os.path.exists("_site/.latest_files"):
+              os.remove("_site/.latest_files")
+          EOF
+
+      - name: Generate index.html for GitHub Pages
+        run: |
+          PKG_LIST=""
+          for f in _site/x86_64/*.pkg.tar.zst; do
+            [ -f "$f" ] || continue
+            fname="$(basename "$f")"
+            PKG_LIST="${PKG_LIST}<li><a href=\"x86_64/${fname}\">${fname}</a></li>"
+          done
+          if [ -z "$PKG_LIST" ]; then
+            PKG_LIST="<li><em>Noch keine Pakete vorhanden.</em></li>"
+          fi
+
+          cat <<EOF > _site/index.html
+          <!DOCTYPE html>
+          <html lang="de">
+          <head>
+            <meta charset="UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <title>ducklingRepo – Arch Linux Repository für ducklingOS</title>
+            <style>
+              body {
+                font-family: system-ui, -apple-system, sans-serif;
+                max-width: 760px;
+                margin: 3rem auto;
+                padding: 0 1.25rem;
+                background: #0f172a;
+                color: #e2e8f0;
+                line-height: 1.6;
+              }
+              h1, h2 { color: #facc15; }
+              pre {
+                background: #1e293b;
+                border: 1px solid #334155;
+                border-radius: 8px;
+                padding: 1rem;
+                overflow-x: auto;
+              }
+              code { color: #38bdf8; }
+              a { color: #facc15; }
+            </style>
+          </head>
+          <body>
+            <h1>🦆 ducklingRepo</h1>
+            <p>Offizielles Arch Linux Paket-Repository für <strong>ducklingOS</strong> (Architektur: <code>x86_64</code>).</p>
+
+            <h2>Repository einbinden</h2>
+            <p>Füge folgenden Block am Ende deiner <code>/etc/pacman.conf</code> hinzu:</p>
+            <pre><code>[ducklingRepo]
+          SigLevel = Optional TrustAll
+          Server = https://the-duckling-group.github.io/ducklingRepo/\$arch</code></pre>
+            <p>Danach Paketdatenbank aktualisieren:</p>
+            <pre><code>sudo pacman -Syu</code></pre>
+
+            <h2>Verfügbare Pakete (x86_64)</h2>
+            <p>Maschinenlesbares Verzeichnis: <a href="x86_64/packages.json">x86_64/packages.json</a></p>
+            <ul>
+              ${PKG_LIST}
+            </ul>
+          </body>
+          </html>
+          EOF
+
+      - name: Deploy to gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./_site
+          force_orphan: true

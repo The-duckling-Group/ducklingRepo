@@ -1,0 +1,18 @@
+# Maintainer: The duckling Group
+pkgname=hello-duckling
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Minimal example package for ducklingOS (ducklingRepo)"
+arch=('x86_64')
+url="https://github.com/The-duckling-Group/ducklingRepo"
+license=('MIT')
+depends=('bash')
+
+package() {
+    install -dm755 "$pkgdir/usr/bin"
+    cat << 'EOF' > "$pkgdir/usr/bin/hello-duckling"
+#!/usr/bin/env bash
+echo "Hello from ducklingOS! 🦆"
+EOF
+    chmod 755 "$pkgdir/usr/bin/hello-duckling"
+}

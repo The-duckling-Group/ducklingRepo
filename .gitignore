@@ -1,0 +1,17 @@
+# Build & staging directories
+_site/
+pkg/
+src/
+
+# makepkg artifacts & logs
+*.log
+*.pkg.tar.zst
+*.pkg.tar.zst.sig
+*.tar.gz.old
+*.tar.zst.old
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
