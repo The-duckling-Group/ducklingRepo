@@ -61,12 +61,11 @@ jobs:
                 repo-add ducklingRepo.db.tar.gz
               fi
 
-              cat << 'PACMANEOF' >> /etc/pacman.conf
-
-[ducklingRepo]
-SigLevel = Optional TrustAll
-Server = file:///workspace/_site/x86_64
-PACMANEOF
+              printf '%s\n' \
+                '' \
+                '[ducklingRepo]' \
+                'SigLevel = Optional TrustAll' \
+                'Server = file:///workspace/_site/x86_64' >> /etc/pacman.conf
 
               # 4. Install build tools and build packages in dependency order (multi-pass)
               if [ ${#pkg_dirs[@]} -gt 0 ]; then
