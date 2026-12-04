@@ -1,6 +1,6 @@
 # Maintainer: The-duckling-Group <https://github.com/The-duckling-Group/ducklingSettings>
 pkgname=ducklingos-settings
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=1
 pkgdesc="Native Obsidian-themed system settings application for ducklingOS"
 arch=('x86_64' 'aarch64')
