@@ -52,24 +52,71 @@ jobs:
                 [ -f "${d}PKGBUILD" ] && pkg_dirs+=("$d")
               done
 
-              # 3. Install build tools and build packages as non-root builder user
+              # 3. Setup local [ducklingRepo] in pacman.conf so inter-package dependencies resolve
+              cd /workspace/_site/x86_64
+              existing_pkgs=(*.pkg.tar.zst)
+              if [ ${#existing_pkgs[@]} -gt 0 ]; then
+                repo-add ducklingRepo.db.tar.gz "${existing_pkgs[@]}"
+              else
+                repo-add ducklingRepo.db.tar.gz
+              fi
+
+              cat << 'PACMANEOF' >> /etc/pacman.conf
+
+[ducklingRepo]
+SigLevel = Optional TrustAll
+Server = file:///workspace/_site/x86_64
+PACMANEOF
+
+              # 4. Install build tools and build packages in dependency order (multi-pass)
               if [ ${#pkg_dirs[@]} -gt 0 ]; then
                 pacman -Syu --noconfirm --needed base-devel sudo
                 useradd -m -G wheel builder
                 echo "%wheel ALL=(ALL:ALL) NOPASSWD: ALL" > /etc/sudoers.d/wheel
 
-                for d in "${pkg_dirs[@]}"; do
-                  name="$(basename "$d")"
-                  echo "::group::Building $name"
-                  rm -rf /tmp/build
-                  mkdir -p /tmp/build
-                  cp -r "$d." /tmp/build/
-                  chown -R builder:builder /tmp/build
-                  su - builder -c "cd /tmp/build && makepkg -s --noconfirm --needed"
-                  for pkg in /tmp/build/*.pkg.tar.zst; do
-                    cp -vf "$pkg" /workspace/_site/x86_64/
+                pending=("${pkg_dirs[@]}")
+                round=1
+                while [ ${#pending[@]} -gt 0 ]; do
+                  echo "::group::Build round $round (${#pending[@]} remaining)"
+                  next_pending=()
+                  built_in_round=0
+
+                  for d in "${pending[@]}"; do
+                    name="$(basename "$d")"
+                    echo "--- Attempting $name ---"
+                    rm -rf /tmp/build
+                    mkdir -p /tmp/build
+                    cp -r "$d." /tmp/build/
+                    chown -R builder:builder /tmp/build
+
+                    if su - builder -c "cd /tmp/build && makepkg -s --noconfirm --needed" > "/tmp/build_${name}.log" 2>&1; then
+                      cat "/tmp/build_${name}.log"
+                      for pkg in /tmp/build/*.pkg.tar.zst; do
+                        cp -vf "$pkg" /workspace/_site/x86_64/
+                        repo-add /workspace/_site/x86_64/ducklingRepo.db.tar.gz "/workspace/_site/x86_64/$(basename "$pkg")"
+                      done
+                      pacman -Sy --noconfirm
+                      built_in_round=$((built_in_round + 1))
+                    else
+                      echo "Deferring $name (build failed or waiting on dependency)"
+                      next_pending+=("$d")
+                    fi
                   done
+
                   echo "::endgroup::"
+
+                  if [ "$built_in_round" -eq 0 ]; then
+                    echo "::error::Could not build remaining packages: ${next_pending[*]}"
+                    for d in "${next_pending[@]}"; do
+                      name="$(basename "$d")"
+                      echo "=== Build log for $name ==="
+                      cat "/tmp/build_${name}.log" || true
+                    done
+                    exit 1
+                  fi
+
+                  pending=("${next_pending[@]}")
+                  round=$((round + 1))
                 done
               fi
 
