@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ducklingRepo – Arch Linux Repository für ducklingOS</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 760px;
+      margin: 3rem auto;
+      padding: 0 1.25rem;
+      background: #0f172a;
+      color: #e2e8f0;
+      line-height: 1.6;
+    }
+    h1, h2 { color: #facc15; }
+    pre {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 1rem;
+      overflow-x: auto;
+    }
+    code { color: #38bdf8; }
+    a { color: #facc15; }
+  </style>
+</head>
+<body>
+  <h1>🦆 ducklingRepo</h1>
+  <p>Offizielles Arch Linux Paket-Repository für <strong>ducklingOS</strong> (Architektur: <code>x86_64</code>).</p>
+
+  <h2>Repository einbinden</h2>
+  <p>Füge folgenden Block am Ende deiner <code>/etc/pacman.conf</code> hinzu:</p>
+  <pre><code>[ducklingRepo]
+SigLevel = Optional TrustAll
+Server = https://the-duckling-group.github.io/ducklingRepo/$arch</code></pre>
+  <p>Danach Paketdatenbank aktualisieren:</p>
+  <pre><code>sudo pacman -Syu</code></pre>
+
+  <h2>Verfügbare Pakete (x86_64)</h2>
+  <p>Maschinenlesbares Verzeichnis: <a href="x86_64/packages.json">x86_64/packages.json</a></p>
+  <ul>
+    <li><a href="x86_64/ducklingai-services-0.1.0-1-x86_64.pkg.tar.zst">ducklingai-services-0.1.0-1-x86_64.pkg.tar.zst</a></li><li><a href="x86_64/ducklingai-services-debug-0.1.0-1-x86_64.pkg.tar.zst">ducklingai-services-debug-0.1.0-1-x86_64.pkg.tar.zst</a></li><li><a href="x86_64/ducklingos-ai-bar-0.1.0-1-x86_64.pkg.tar.zst">ducklingos-ai-bar-0.1.0-1-x86_64.pkg.tar.zst</a></li><li><a href="x86_64/ducklingos-ai-bar-debug-0.1.0-1-x86_64.pkg.tar.zst">ducklingos-ai-bar-debug-0.1.0-1-x86_64.pkg.tar.zst</a></li><li><a href="x86_64/ducklingos-settings-1.0.0-1-x86_64.pkg.tar.zst">ducklingos-settings-1.0.0-1-x86_64.pkg.tar.zst</a></li><li><a href="x86_64/ducklingos-settings-1.0.1-1-x86_64.pkg.tar.zst">ducklingos-settings-1.0.1-1-x86_64.pkg.tar.zst</a></li><li><a href="x86_64/ducklingos-settings-debug-1.0.0-1-x86_64.pkg.tar.zst">ducklingos-settings-debug-1.0.0-1-x86_64.pkg.tar.zst</a></li><li><a href="x86_64/ducklingos-settings-debug-1.0.1-1-x86_64.pkg.tar.zst">ducklingos-settings-debug-1.0.1-1-x86_64.pkg.tar.zst</a></li><li><a href="x86_64/hello-duckling-1.0.0-1-x86_64.pkg.tar.zst">hello-duckling-1.0.0-1-x86_64.pkg.tar.zst</a></li>
+  </ul>
+</body>
+</html>

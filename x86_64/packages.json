@@ -1,0 +1,83 @@
+[
+  {
+    "name": "ducklingai-services",
+    "version": "0.1.0-1",
+    "filename": "ducklingai-services-0.1.0-1-x86_64.pkg.tar.zst",
+    "arch": "x86_64",
+    "description": "Central local AI management background service for ducklingOS",
+    "sizeBytes": 3020609,
+    "latest": true
+  },
+  {
+    "name": "ducklingai-services-debug",
+    "version": "0.1.0-1",
+    "filename": "ducklingai-services-debug-0.1.0-1-x86_64.pkg.tar.zst",
+    "arch": "x86_64",
+    "description": "Detached debugging symbols for ducklingai-services",
+    "sizeBytes": 379090,
+    "latest": true
+  },
+  {
+    "name": "ducklingos-ai-bar",
+    "version": "0.1.0-1",
+    "filename": "ducklingos-ai-bar-0.1.0-1-x86_64.pkg.tar.zst",
+    "arch": "x86_64",
+    "description": "Native quick-access AI interface for ducklingOS (Alt+Space)",
+    "sizeBytes": 6174734,
+    "latest": true
+  },
+  {
+    "name": "ducklingos-ai-bar-debug",
+    "version": "0.1.0-1",
+    "filename": "ducklingos-ai-bar-debug-0.1.0-1-x86_64.pkg.tar.zst",
+    "arch": "x86_64",
+    "description": "Detached debugging symbols for ducklingos-ai-bar",
+    "sizeBytes": 7905,
+    "latest": true
+  },
+  {
+    "name": "ducklingos-settings",
+    "version": "1.0.0-1",
+    "filename": "ducklingos-settings-1.0.0-1-x86_64.pkg.tar.zst",
+    "arch": "x86_64",
+    "description": "Native Obsidian-themed system settings application for ducklingOS",
+    "sizeBytes": 6130760,
+    "latest": false
+  },
+  {
+    "name": "ducklingos-settings",
+    "version": "1.0.1-1",
+    "filename": "ducklingos-settings-1.0.1-1-x86_64.pkg.tar.zst",
+    "arch": "x86_64",
+    "description": "Native Obsidian-themed system settings application for ducklingOS",
+    "sizeBytes": 6823709,
+    "latest": true
+  },
+  {
+    "name": "ducklingos-settings-debug",
+    "version": "1.0.0-1",
+    "filename": "ducklingos-settings-debug-1.0.0-1-x86_64.pkg.tar.zst",
+    "arch": "x86_64",
+    "description": "Detached debugging symbols for ducklingos-settings",
+    "sizeBytes": 740364,
+    "latest": false
+  },
+  {
+    "name": "ducklingos-settings-debug",
+    "version": "1.0.1-1",
+    "filename": "ducklingos-settings-debug-1.0.1-1-x86_64.pkg.tar.zst",
+    "arch": "x86_64",
+    "description": "Detached debugging symbols for ducklingos-settings",
+    "sizeBytes": 812159,
+    "latest": true
+  },
+  {
+    "name": "hello-duckling",
+    "version": "1.0.0-1",
+    "filename": "hello-duckling-1.0.0-1-x86_64.pkg.tar.zst",
+    "arch": "x86_64",
+    "description": "Minimal example package for ducklingOS (ducklingRepo)",
+    "sizeBytes": 6405,
+    "latest": true
+  }
+]
