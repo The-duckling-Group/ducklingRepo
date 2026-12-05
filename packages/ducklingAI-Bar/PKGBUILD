@@ -34,14 +34,14 @@ sha256sums=('SKIP')
 prepare() {
     cd "$srcdir/ducklingAI-Bar-$pkgver"
     export RUSTUP_TOOLCHAIN=stable
-    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+    cargo fetch --target "$(rustc -vV | sed -n 's/host: //p')"
 }
 
 build() {
     cd "$srcdir/ducklingAI-Bar-$pkgver"
     export RUSTUP_TOOLCHAIN=stable
     export CARGO_TARGET_DIR="$srcdir/target"
-    cargo build --frozen --release --manifest-path Cargo.toml
+    cargo build --offline --release --manifest-path Cargo.toml
 }
 
 package() {
