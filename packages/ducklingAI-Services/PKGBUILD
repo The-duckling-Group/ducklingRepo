@@ -6,6 +6,7 @@ pkgdesc="Central local AI management background service for ducklingOS"
 arch=('x86_64' 'aarch64')
 url="https://github.com/The-duckling-Group/ducklingAI-Services"
 license=('GPL-3.0-or-later')
+options=('!lto')
 depends=(
     'gcc-libs'
     'glibc'
