@@ -1,0 +1,70 @@
+# Maintainer: The-duckling-Group <https://github.com/The-duckling-Group/ducklingWeb>
+pkgname=ducklingweb
+pkgver=1.2.0
+pkgrel=1
+pkgdesc="The main Browser of ducklingOS"
+arch=('x86_64' 'aarch64')
+url="https://github.com/The-duckling-Group/ducklingWeb";
+license=('MIT')
+depends=(
+    'gcc-libs'
+    'glibc'
+    'webkit2gtk-4.1'
+    'gtk3'
+    'glib2'
+    'openssl'
+    'sqlite'
+    'gstreamer'
+    'gst-plugins-base'
+    'gst-plugins-good'
+    'gst-plugins-bad'
+    'gst-plugins-ugly'
+    'gst-libav'
+)
+optdepends=(
+    'xdg-desktop-portal-kde: native KDE Plasma file dialogs and desktop integration'
+    'libnotify: desktop notifications'
+    'xdg-utils: default browser registration on KDE Plasma / DucklingOS'
+)
+makedepends=(
+    'cargo'
+    'pkgconf'
+    'clang'
+)
+source=("$pkgname-$pkgver.tar.gz::https://github.com/The-duckling-Group/ducklingWeb/archive/refs/tags/v$pkgver.tar.gz";)
+sha256sums=('SKIP')
+
+prepare() {
+    cd "$srcdir/ducklingWeb-$pkgver"
+    export RUSTUP_TOOLCHAIN=stable
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')";
+}
+
+build() {
+    cd "$srcdir/ducklingWeb-$pkgver"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_TARGET_DIR="$srcdir/target"
+    cargo build --frozen --release --manifest-path Cargo.toml
+}
+
+package() {
+    local repo_dir="$srcdir/ducklingWeb-$pkgver"
+
+    # Kompilierte Rust-Binary nach /usr/bin/ installieren
+    install -Dm755 "$srcdir/target/release/ducklingweb" \
+        "$pkgdir/usr/bin/ducklingweb-bin"
+
+    # KDE Plasma / Wayland / X11 Launcher-Skript installieren
+    install -Dm755 "$repo_dir/arch/ducklingweb.sh" \
+        "$pkgdir/usr/bin/ducklingweb"
+
+    # Desktop-Datei für KDE Plasma Application Launcher installieren
+    install -Dm644 "$repo_dir/arch/ducklingweb.desktop" \
+        "$pkgdir/usr/share/applications/ducklingweb.desktop"
+
+    # Icons installieren
+    install -Dm644 "$repo_dir/assets/Duck.png" \
+        "$pkgdir/usr/share/pixmaps/ducklingweb.png"
+    install -Dm644 "$repo_dir/assets/Duck.png" \
+        "$pkgdir/usr/share/icons/hicolor/256x256/apps/ducklingweb.png"
+}
